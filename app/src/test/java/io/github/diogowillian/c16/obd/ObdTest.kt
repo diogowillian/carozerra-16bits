@@ -16,7 +16,7 @@ class ObdTest {
     }
 
     @Test fun parsesTemperaturesMapMafVoltage() {
-        assertEquals(90, ObdParser.coolantC("41057A"))      // 0x7A=122-40
+        assertEquals(82, ObdParser.coolantC("41057A"))      // 0x7A=122-40
         assertEquals(25, ObdParser.intakeAirC("410F41"))    // 0x41=65-40
         assertEquals(35, ObdParser.mapKpa("410B23"))
         assertEquals(5.12, ObdParser.mafGs("41100200")!!, 1e-9) // 512/100

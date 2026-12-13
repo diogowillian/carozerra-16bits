@@ -46,7 +46,13 @@ class MainActivity : Activity() {
     private lateinit var gauges: GaugePanel
     private lateinit var carImage: ImageView
     private lateinit var carHint: TextView
-    private lateinit var carName: TextView
+    private lateinit var emblem: ImageView
+    private lateinit var modelName: TextView
+    private lateinit var modelInfo: TextView
+    private lateinit var credit: TextView
+    private lateinit var art: VehicleArt
+    private var lastLook = ""
+    private val version by lazy { packageManager.getPackageInfo(packageName, 0).versionName ?: "" }
     private lateinit var carCard: FrameLayout
     private lateinit var drawer: AppDrawer
     private val buttons = ArrayList<CrystalButton>()
@@ -61,6 +67,7 @@ class MainActivity : Activity() {
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         prefs = Prefs(this)
         ClipLibrary.init(this)
+        art = VehicleArt(this, prefs)
 
         val root = FrameLayout(this).apply {
             background = GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,
@@ -71,7 +78,14 @@ class MainActivity : Activity() {
             setPadding(dp(10), dp(8), dp(10), dp(8))
         }
 
-        // ---- top: Carozerra band
+        // ---- top: emblem | Carozerra band | model
+        val top = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
+        emblem = ImageView(this).apply {
+            scaleType = ImageView.ScaleType.FIT_CENTER
+            setPadding(dp(4), dp(4), dp(8), dp(4))
+            setOnClickListener { openSettings() }
+        }
+        top.addView(emblem, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 0.15f))
         val stripBox = FrameLayout(this)
         strip = StripView(this).apply { setOnClickListener { stripMenu() } }
         stripBox.addView(strip)
@@ -81,31 +95,41 @@ class MainActivity : Activity() {
         }
         stripBox.addView(stripStatus, FrameLayout.LayoutParams(
             ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.BOTTOM or Gravity.END))
-        col.addView(stripBox, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 0.24f))
+        top.addView(stripBox, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 0.68f))
+        val right = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER
+            setOnClickListener { openSettings() }
+        }
+        modelName = TextView(this).apply {
+            setTextColor(Color.WHITE); textSize = 20f; typeface = Typeface.DEFAULT_BOLD
+            gravity = Gravity.CENTER; maxLines = 2
+        }
+        modelInfo = TextView(this).apply { setTextColor(0xFF93A8B4.toInt()); textSize = 13f; gravity = Gravity.CENTER }
+        val clock = TextClock(this).apply {
+            format24Hour = "HH:mm"; format12Hour = "HH:mm"
+            setTextColor(Color.WHITE); textSize = 16f; gravity = Gravity.CENTER
+        }
+        right.addView(modelName); right.addView(modelInfo); right.addView(clock)
+        top.addView(right, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 0.17f))
+        col.addView(top, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 0.24f))
 
         // ---- middle: car + gauges
         val mid = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
         carCard = FrameLayout(this).apply { setOnClickListener { openSettings() } }
         carImage = ImageView(this).apply { scaleType = ImageView.ScaleType.FIT_CENTER; adjustViewBounds = false }
         carCard.addView(carImage, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT).apply {
-            setMargins(dp(12), dp(34), dp(12), dp(10))
+            setMargins(dp(4), dp(4), dp(4), dp(14))
         })
         carHint = TextView(this).apply {
-            text = "Toque aqui para escolher\na imagem do seu carro"
+            text = "Toque aqui para escolher\no seu carro"
             setTextColor(0x99FFFFFF.toInt()); textSize = 15f; gravity = Gravity.CENTER
         }
         carCard.addView(carHint, FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.CENTER))
-        carName = TextView(this).apply {
-            setTextColor(Color.WHITE); textSize = 18f; typeface = Typeface.DEFAULT_BOLD
-            setPadding(dp(14), dp(8), dp(14), 0)
+        credit = TextView(this).apply {
+            setTextColor(0x88FFFFFF.toInt()); textSize = 11f
+            setPadding(dp(8), 0, dp(8), dp(2))
         }
-        carCard.addView(carName)
-        val clock = TextClock(this).apply {
-            format24Hour = "HH:mm"; format12Hour = "HH:mm"
-            setTextColor(Color.WHITE); textSize = 20f; typeface = Typeface.DEFAULT_BOLD
-            setPadding(dp(14), dp(6), dp(14), 0)
-        }
-        carCard.addView(clock, FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.END))
+        carCard.addView(credit, FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.BOTTOM or Gravity.START))
         mid.addView(carCard, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 0.42f).apply { rightMargin = dp(10) })
         gauges = GaugePanel(this).apply {
             onTripTap = { showTrip() }
@@ -170,25 +194,38 @@ class MainActivity : Activity() {
         val a = prefs.accent
         buttons.forEach { it.accent = a }
         gauges.accent = a
-        carName.text = prefs.carName
-        carCard.background = GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,
-            intArrayOf(0xFF0B1319.toInt(), 0xFF070B0E.toInt(), (a and 0x00FFFFFF) or 0x33000000)).apply {
-            cornerRadius = 16 * d; setStroke(dp(1), 0xFF1D2B34.toInt())
+        carCard.background = null
+        modelName.text = prefs.model.ifEmpty { prefs.carName }
+        modelInfo.text = listOfNotNull(
+            prefs.brand.takeIf { it.isNotEmpty() },
+            prefs.engine.takeIf { it > 0 }?.let { "%.1f".format(it) },
+            prefs.year.takeIf { it > 0 }?.toString(),
+        ).joinToString(" · ")
+        // Reload pictures only when the vehicle setup changed.
+        val look = listOf(prefs.brandLogo, prefs.model, prefs.year, prefs.body, prefs.paintColor,
+            prefs.paintImagin, prefs.imaginKey, prefs.imaginAngle, prefs.carImageSource,
+            File(filesDir, CAR_IMAGE).lastModified()).joinToString("|")
+        if (look == lastLook) return
+        lastLook = look
+        art.emblem { emblem.setImageBitmap(it) }
+        val photo = File(filesDir, CAR_IMAGE)
+        if (prefs.carImageSource == "photo" && photo.isFile) {
+            showCar(BitmapFactory.decodeFile(photo.path), ""); return
         }
-        val f = File(filesDir, CAR_IMAGE)
-        if (f.isFile) {
-            val bmp = BitmapFactory.decodeFile(f.path)
-            carImage.setImageBitmap(bmp)
-            carHint.visibility = if (bmp != null) View.GONE else View.VISIBLE
-        } else {
-            carImage.setImageDrawable(null); carHint.visibility = View.VISIBLE
-        }
+        showCar(if (prefs.model.isEmpty()) null else art.silhouette(prefs.body, prefs.paintColor), "")
+        art.imagin { bmp -> if (bmp != null) showCar(bmp, "Imagem: IMAGIN.studio") }
+    }
+
+    private fun showCar(bmp: android.graphics.Bitmap?, creditText: String) {
+        carImage.setImageBitmap(bmp)
+        carHint.visibility = if (bmp == null) View.VISIBLE else View.GONE
+        credit.text = creditText
     }
 
     private fun onLinkState(s: LinkState, detail: String?) {
         lastState = s
         gauges.status = s.label + (detail?.let { " · $it" } ?: "") +
-            (if (s == LinkState.LIVE || s == LinkState.DEMO) " · ${prefs.fuel.label}" else "")
+            (if (s == LinkState.LIVE || s == LinkState.DEMO) " · ${prefs.fuel.label}" else "") + " · v$version"
         if (s == LinkState.LIVE && gauges.codes == null) link.readCodes { gauges.codes = it?.size }
         if (s == LinkState.DEMO) gauges.codes = 0
     }

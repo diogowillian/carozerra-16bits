@@ -48,6 +48,50 @@ class Prefs(ctx: Context) {
         get() = p.getString("strip_clip", "") ?: ""
         set(v) = p.edit().putString("strip_clip", v).apply()
 
+    // ---- vehicle chosen from the list
+    var brand: String
+        get() = p.getString("brand", "") ?: ""
+        set(v) = p.edit().putString("brand", v).apply()
+    var brandLogo: String
+        get() = p.getString("brand_logo", "") ?: ""
+        set(v) = p.edit().putString("brand_logo", v).apply()
+    var model: String
+        get() = p.getString("model", "") ?: ""
+        set(v) = p.edit().putString("model", v).apply()
+    var year: Int
+        get() = p.getInt("year", 0)
+        set(v) = p.edit().putInt("year", v).apply()
+    var engine: Double
+        get() = p.getFloat("engine", 0f).toDouble()
+        set(v) = p.edit().putFloat("engine", v.toFloat()).apply()
+    var body: String
+        get() = p.getString("body", "hatch") ?: "hatch"
+        set(v) = p.edit().putString("body", v).apply()
+    var paintName: String
+        get() = p.getString("paint_name", "Prata") ?: "Prata"
+        set(v) = p.edit().putString("paint_name", v).apply()
+    var paintColor: Int
+        get() = p.getInt("paint_color", 0xFFAAB0B8.toInt())
+        set(v) = p.edit().putInt("paint_color", v).apply()
+    var paintImagin: String
+        get() = p.getString("paint_imagin", "silver") ?: "silver"
+        set(v) = p.edit().putString("paint_imagin", v).apply()
+    /** Which brand the saved emblem.png belongs to. */
+    var emblemFor: String
+        get() = p.getString("emblem_for", "") ?: ""
+        set(v) = p.edit().putString("emblem_for", v).apply()
+    /** The user's own IMAGIN.studio customer key; empty = not used. */
+    var imaginKey: String?
+        get() = p.getString("imagin_key", null)
+        set(v) = p.edit().putString("imagin_key", v).apply()
+    var imaginAngle: String
+        get() = p.getString("imagin_angle", "01") ?: "01"
+        set(v) = p.edit().putString("imagin_angle", v).apply()
+    /** "auto" = IMAGIN when a key is set, else our art; "photo" = user's own photo. */
+    var carImageSource: String
+        get() = p.getString("car_src", "auto") ?: "auto"
+        set(v) = p.edit().putString("car_src", v).apply()
+
     /** Package chosen for a button slot ("nav", "phone", "music", "radio"). */
     fun appFor(slot: String): String? = p.getString("app_$slot", null)
     fun setAppFor(slot: String, pkg: String?) = p.edit().putString("app_$slot", pkg).apply()

@@ -19,8 +19,10 @@ android {
         applicationId = "io.github.diogowillian.carozerra16bits"
         minSdk = 21
         targetSdk = 36
-        versionCode = 1
-        versionName = "0.1.0"
+        // Revision = GitHub Actions run number, so every build is identifiable on the head unit.
+        val rev = System.getenv("GITHUB_RUN_NUMBER")?.toIntOrNull() ?: 0
+        versionCode = 100 + rev
+        versionName = "0.2 rev $rev"
     }
 
     buildTypes {

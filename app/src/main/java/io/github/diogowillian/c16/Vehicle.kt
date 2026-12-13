@@ -76,7 +76,9 @@ class VehicleArt(private val ctx: Context, private val prefs: Prefs) {
     fun silhouette(body: String, color: Int): Bitmap? = try {
         val opts = BitmapFactory.Options()
         val lat = ctx.assets.open("veiculos/${body}_lataria.png").use { BitmapFactory.decodeStream(it, null, opts) }
+            ?: error("lataria")
         val det = ctx.assets.open("veiculos/${body}_detalhes.png").use { BitmapFactory.decodeStream(it, null, opts) }
+            ?: error("detalhes")
         val out = Bitmap.createBitmap(lat.width, lat.height, Bitmap.Config.ARGB_8888)
         val c = Canvas(out)
         c.drawBitmap(lat, 0f, 0f, Paint(Paint.FILTER_BITMAP_FLAG).apply {

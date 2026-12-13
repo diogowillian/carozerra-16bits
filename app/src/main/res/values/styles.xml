@@ -1,0 +1,10 @@
+<resources>
+    <style name="AppTheme" parent="android:Theme.Material.NoActionBar.Fullscreen">
+        <item name="android:windowBackground">@android:color/black</item>
+        <item name="android:colorAccent">#12E0FF</item>
+    </style>
+    <style name="SettingsTheme" parent="android:Theme.Material.NoActionBar">
+        <item name="android:windowBackground">#FF070C10</item>
+        <item name="android:colorAccent">#12E0FF</item>
+    </style>
+</resources>
